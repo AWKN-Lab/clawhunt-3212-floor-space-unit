@@ -1,0 +1,49 @@
+migration sha256 before: 575f0a568e98b57a5c3aa514237d55ce3ac7655c1356ea80006a9c263b172574
+=== PHASE A: 原迁移全量 pytest ===
+..................                                                       [100%]
+18 passed in 34.76s
+PHASE A exit=0
+=== PHASE B: 变异迁移（删空间单元编号唯一索引）跑 test_ac3_unique.py ===
+.F....F                                                                  [100%]
+=================================== FAILURES ===================================
+____________________ test_same_site_same_unit_code_rejected ____________________
+
+session = <sqlalchemy.orm.session.Session object at 0x7b470de5f4d0>
+floor = <src.models.Floor object at 0x7b470de5f3e0>
+
+    def test_same_site_same_unit_code_rejected(session, floor):
+        session.add(make_space_unit(floor_id=floor.id, code="U101"))
+        session.commit()
+        session.add(make_space_unit(floor_id=floor.id, code="U101"))
+>       with pytest.raises(IntegrityError):
+E       Failed: DID NOT RAISE IntegrityError
+
+tests/test_ac3_unique.py:32: Failed
+_______________ test_same_code_different_org_same_site_rejected ________________
+
+session = <sqlalchemy.orm.session.Session object at 0x7b470de7b0e0>
+floor = <src.models.Floor object at 0x7b470dbb81a0>
+
+    def test_same_code_different_org_same_site_rejected(session, floor):
+        # 唯一范围是 site，不是 org：同一会所内换 org 也不能重号。
+        session.add(make_space_unit(floor_id=floor.id, code="U301"))
+        session.commit()
+        session.add(
+            make_space_unit(floor_id=floor.id, org_id=ORG_B, code="U301")
+        )
+>       with pytest.raises(IntegrityError):
+E       Failed: DID NOT RAISE IntegrityError
+
+tests/test_ac3_unique.py:94: Failed
+=========================== short test summary info ============================
+FAILED tests/test_ac3_unique.py::test_same_site_same_unit_code_rejected - Fai...
+FAILED tests/test_ac3_unique.py::test_same_code_different_org_same_site_rejected
+2 failed, 5 passed in 16.39s
+PHASE B exit=1
+migration sha256 after: 575f0a568e98b57a5c3aa514237d55ce3ac7655c1356ea80006a9c263b172574
+migration unchanged: True
+=== PHASE C: 恢复原迁移，全量 pytest ===
+..................                                                       [100%]
+18 passed in 56.00s
+PHASE C exit=0
+MUTATION CHECK: PASS
